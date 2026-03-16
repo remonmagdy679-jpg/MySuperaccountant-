@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Remon Commission Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 1.5rem; }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* header */
+  .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .app-title { font-size: 20px; font-weight: 600; }
+  .app-sub { font-size: 12px; color: #999; margin-top: 2px; }
+
+  /* cards */
+  .card { background: #fff; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .section-title { font-size: 11px; color: #888; font-weight: 500; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* inputs */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .four-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .input-group label { font-size: 13px; color: #666; display: block; margin-bottom: 5px; }
+  .input-group input {
+    width: 100%; padding: 8px 10px; font-size: 15px;
+    border: 0.5px solid rgba(0,0,0,0.18); border-radius: 8px;
+    background: #fff; color: #1a1a1a; font-family: inherit;
+    direction: ltr; text-align: left;
+  }
+  .input-group input:focus { outline: none; border-color: rgba(0,0,0,0.4); }
+  .input-group input::placeholder { color: #bbb; }
+  .badge { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .divider { border: none; border-top: 0.5px solid rgba(0,0,0,0.08); margin: 1rem 0; }
+
+  /* date row */
+  .date-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .date-row label { font-size: 13px; color: #666; white-space: nowrap; }
+  .date-row input { flex: 1; padding: 8px 10px; font-size: 14px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 8px; background: #fff; color: #1a1a1a; font-family: inherit; direction: ltr; }
+  .date-row input:focus { outline: none; border-color: rgba(0,0,0,0.4); }
+
+  /* buttons */
+  .btn-primary { width: 100%; padding: 11px; font-size: 15px; font-weight: 500; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; cursor: pointer; transition: background 0.15s; }
+  .btn-primary:hover { background: #333; }
+  .btn-secondary { padding: 8px 16px; font-size: 13px; font-weight: 500; background: #fff; color: #1a1a1a; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; cursor: pointer; transition: background 0.15s; }
+  .btn-secondary:hover { background: #f5f5f3; }
+  .btn-danger { padding: 8px 16px; font-size: 13px; font-weight: 500; background: #fff; color: #c0392b; border: 0.5px solid rgba(192,57,43,0.3); border-radius: 8px; cursor: pointer; }
+  .btn-pdf { padding: 10px 20px; font-size: 14px; font-weight: 500; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .btn-pdf:hover { background: #333; }
+
+  /* error */
+  .error-msg { font-size: 13px; color: #c0392b; background: #fdf0ee; border-radius: 8px; padding: 10px 14px; margin-bottom: 1rem; display: none; }
+
+  /* result */
+  .result-hidden { display: none; }
+  .steps { margin-bottom: 1rem; }
+  .step { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 8px; }
+  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .step-num { width: 22px; height: 22px; border-radius: 50%; background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-title { font-size: 13px; font-weight: 500; }
+  .conv-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+  .conv-row:last-child { border-bottom: none; }
+  .conv-label { color: #666; }
+  .conv-math { color: #aaa; font-size: 12px; margin: 0 8px; flex: 1; text-align: center; direction: ltr; }
+  .conv-result { font-weight: 500; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid rgba(0,0,0,0.12); }
+  .total-label { font-size: 13px; font-weight: 500; }
+  .total-val { font-size: 18px; font-weight: 500; }
+  .target-card { background: #f5f5f3; border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 8px; }
+  .big-num { font-size: 28px; font-weight: 500; margin-bottom: 4px; }
+  .target-bar-wrap { background: rgba(0,0,0,0.08); border-radius: 99px; height: 9px; margin: 12px 0 6px; overflow: hidden; }
+  .target-bar { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .bar-above { background: #1D9E75; }
+  .bar-below { background: #BA7517; }
+  .target-label { font-size: 12px; color: #666; margin-bottom: 12px; }
+  .tier-badge { font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: 8px; display: inline-block; }
+  .tier-high { background: #E1F5EE; color: #0F6E56; }
+  .tier-low  { background: #FAEEDA; color: #854F0B; }
+  .three-col { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .res-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 8px; padding: 10px 12px; }
+  .res-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .res-value { font-size: 16px; font-weight: 500; }
+  .res-value.big { font-size: 20px; color: #1D9E75; }
+
+  /* add to log btn */
+  .add-log-row { display: flex; gap: 10px; margin-top: 1rem; }
+
+  /* log section */
+  .log-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .log-entry { background: #f5f5f3; border-radius: 10px; padding: 1rem; margin-bottom: 8px; }
+  .log-entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .log-date { font-size: 13px; font-weight: 500; }
+  .log-tier { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; }
+  .log-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 8px; }
+  .log-cell { background: #fff; border-radius: 6px; padding: 6px 8px; }
+  .log-cell-label { font-size: 10px; color: #aaa; margin-bottom: 2px; }
+  .log-cell-val { font-size: 13px; font-weight: 500; }
+  .log-summary { display: flex; justify-content: space-between; font-size: 13px; padding-top: 8px; border-top: 0.5px solid rgba(0,0,0,0.08); }
+  .log-summary span:last-child { font-weight: 600; color: #1D9E75; }
+  .log-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+
+  /* totals row */
+  .grand-total { background: #1a1a1a; color: #fff; border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .grand-label { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .grand-val { font-size: 22px; font-weight: 600; }
+
+  @media (max-width: 480px) {
+    .two-col, .four-col, .three-col { grid-template-columns: 1fr; }
+    .log-grid { grid-template-columns: 1fr 1fr; }
+    .conv-math { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="app-header">
+    <div>
+      <div class="app-title">Remon Commission</div>
+      <div class="app-sub">Daily Sales & Commission Tracker</div>
+    </div>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="date-row">
+      <label>تاريخ اليوم</label>
+      <input type="date" id="entryDate" />
+    </div>
+
+    <div class="section-title">أسعار الصرف</div>
+    <div class="two-col">
+      <div class="input-group">
+        <label>EUR / EGP</label>
+        <input type="number" id="rEGP" placeholder="مثال: 60" min="0" step="0.01" />
+        <div class="badge">جنيه لكل يورو</div>
+      </div>
+      <div class="input-group">
+        <label>USD / EGP</label>
+        <input type="number" id="rUSD" placeholder="مثال: 52" min="0" step="0.01" />
+        <div class="badge">جنيه لكل دولار</div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="section-title">مبيعات اليوم</div>
+    <div class="four-col">
+      <div class="input-group">
+        <label>يورو نقدي</label>
+        <input type="number" id="sEUR" placeholder="0.00" min="0" step="0.01" />
+        <div class="badge">EUR</div>
+      </div>
+      <div class="input-group">
+        <label>دولار</label>
+        <input type="number" id="sUSD" placeholder="0.00" min="0" step="0.01" />
+        <div class="badge">USD</div>
+      </div>
+      <div class="input-group">
+        <label>جنيه كاش</label>
+        <input type="number" id="sEGP" placeholder="0.00" min="0" step="0.01" />
+        <div class="badge">EGP</div>
+      </div>
+      <div class="input-group">
+        <label>فيزا EGP</label>
+        <input type="number" id="sVISA" placeholder="0.00" min="0" step="0.01" />
+        <div class="badge">VISA EGP</div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errMsg">أدخل سعر EUR/EGP و USD/EGP أولاً</div>
+    <button class="btn-primary" onclick="calculate()">احسب العمولة ←</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultSection" class="result-hidden">
+    <div class="steps">
+      <div class="step">
+        <div class="step-header"><div class="step-num">1</div><div class="step-title">تحويل المبيعات ليورو</div></div>
+        <div id="convRows"></div>
+        <div class="total-row">
+          <span class="total-label">الإجمالي باليورو</span>
+          <span class="total-val" id="totalEUR">—</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num">2</div><div class="step-title">تحديد نسبة العمولة</div></div>
+        <div class="target-card">
+          <div class="big-num" id="bigTotal">—</div>
+          <div class="target-bar-wrap"><div class="target-bar" id="targetBar" style="width:0%"></div></div>
+          <div class="target-label" id="targetLabel"></div>
+          <span class="tier-badge" id="tierBadge"></span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num">3</div><div class="step-title">العمولة النهائية</div></div>
+        <div id="finalCalcRow" style="font-size:13px;color:#666;margin-bottom:12px;direction:ltr;text-align:left;"></div>
+        <div class="three-col">
+          <div class="res-card"><div class="res-label">النسبة</div><div class="res-value" id="rPct">—</div></div>
+          <div class="res-card"><div class="res-label">العمولة EUR</div><div class="res-value" id="rCommEUR">—</div></div>
+          <div class="res-card"><div class="res-label">عمولتك EGP</div><div class="res-value big" id="rCommEGP">—</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="add-log-row">
+      <button class="btn-primary" style="flex:1;" onclick="addToLog()">+ أضف ليوم الحسابات</button>
+      <button class="btn-secondary" onclick="resetForm()">مسح</button>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div id="logSection" class="result-hidden card">
+    <div class="log-header">
+      <div class="section-title" style="margin:0;">سجل الأيام</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-pdf" onclick="generatePDF()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          تصدير PDF
+        </button>
+      </div>
+    </div>
+    <div id="logEntries"></div>
+    <div class="grand-total" id="grandTotal" style="display:none;">
+      <div>
+        <div class="grand-label">إجمالي العمولة الكلية</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.5);" id="grandDays"></div>
+      </div>
+      <div class="grand-val" id="grandVal">—</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PDF LIB -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+// set today's date
+document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+
+let currentCalc = null;
+let log = JSON.parse(localStorage.getItem('remon_log') || '[]');
+
+function fmt(n, d) { return (isNaN(n) ? 0 : n).toFixed(d !== undefined ? d : 2); }
+
+function calculate() {
+  const egpPerEur = parseFloat(document.getElementById('rEGP').value);
+  const egpPerUsd = parseFloat(document.getElementById('rUSD').value);
+  const err = document.getElementById('errMsg');
+  if (!egpPerEur || !egpPerUsd || egpPerEur <= 0 || egpPerUsd <= 0) { err.style.display='block'; return; }
+  err.style.display = 'none';
+
+  const usdPerEur = egpPerEur / egpPerUsd;
+  const sEUR  = parseFloat(document.getElementById('sEUR').value)  || 0;
+  const sUSD  = parseFloat(document.getElementById('sUSD').value)  || 0;
+  const sEGP  = parseFloat(document.getElementById('sEGP').value)  || 0;
+  const sVISA = parseFloat(document.getElementById('sVISA').value) || 0;
+
+  const eEUR  = sEUR;
+  const eUSD  = sUSD / usdPerEur;
+  const eEGPall = (sEGP + sVISA) / egpPerEur;
+  const total = eEUR + eUSD + eEGPall;
+
+  const pct = total >= 300 ? 10 : 8;
+  const commEUR = total * pct / 100;
+  const commEGP = commEUR * egpPerEur;
+
+  currentCalc = {
+    date: document.getElementById('entryDate').value,
+    egpPerEur, egpPerUsd, usdPerEur,
+    sEUR, sUSD, sEGP, sVISA,
+    eEUR, eUSD, eEGPall, total,
+    pct, commEUR, commEGP
+  };
+
+  // conv rows
+  const rows = [];
+  if (sEUR > 0) rows.push([`${fmt(sEUR)} EUR`, `بلا تحويل`, `${fmt(eEUR)} EUR`]);
+  if (sUSD > 0) rows.push([`${fmt(sUSD)} USD`, `÷ ${fmt(usdPerEur,4)}`, `${fmt(eUSD)} EUR`]);
+  if (sEGP > 0 || sVISA > 0) {
+    const t = sEGP + sVISA;
+    const lbl = (sEGP>0 && sVISA>0) ? `${fmt(sEGP)}+${fmt(sVISA)}=${fmt(t)} EGP` : sEGP>0 ? `${fmt(sEGP)} EGP كاش` : `${fmt(sVISA)} EGP فيزا`;
+    rows.push([lbl, `÷ ${fmt(egpPerEur)}`, `${fmt(eEGPall)} EUR`]);
+  }
+  document.getElementById('convRows').innerHTML = rows.map(r =>
+    `<div class="conv-row"><span class="conv-label">${r[0]}</span><span class="conv-math">${r[1]}</span><span class="conv-result">${r[2]}</span></div>`
+  ).join('');
+
+  document.getElementById('totalEUR').textContent = fmt(total) + ' EUR';
+  document.getElementById('bigTotal').textContent = fmt(total) + ' EUR';
+
+  const bar = document.getElementById('targetBar');
+  bar.style.width = Math.min(total/300*100,100).toFixed(1)+'%';
+  bar.className = 'target-bar '+(pct===10?'bar-above':'bar-below');
+
+  const diff = Math.abs(300-total).toFixed(2);
+  document.getElementById('targetLabel').textContent = pct===10
+    ? `وصلت الهدف! زيادة ${diff} EUR فوق الـ 300`
+    : `متبقي ${diff} EUR للوصول للهدف`;
+
+  const badge = document.getElementById('tierBadge');
+  badge.textContent = pct===10 ? 'نسبة العمولة 10%' : 'نسبة العمولة 8%';
+  badge.className = 'tier-badge '+(pct===10?'tier-high':'tier-low');
+
+  document.getElementById('rPct').textContent = pct+'%';
+  document.getElementById('rCommEUR').textContent = fmt(commEUR)+' EUR';
+  document.getElementById('rCommEGP').textContent = Math.round(commEGP).toLocaleString('ar-EG')+' EGP';
+  document.getElementById('finalCalcRow').textContent =
+    `${fmt(total)} EUR × ${pct}% = ${fmt(commEUR)} EUR × ${fmt(egpPerEur)} = ${Math.round(commEGP)} EGP`;
+
+  const sec = document.getElementById('resultSection');
+  sec.style.display='block'; sec.className='';
+  sec.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function addToLog() {
+  if (!currentCalc) return;
+  log.push({...currentCalc, id: Date.now()});
+  localStorage.setItem('remon_log', JSON.stringify(log));
+  renderLog();
+  resetForm();
+  document.getElementById('logSection').scrollIntoView({behavior:'smooth'});
+}
+
+function removeFromLog(id) {
+  log = log.filter(e => e.id !== id);
+  localStorage.setItem('remon_log', JSON.stringify(log));
+  renderLog();
+}
+
+function resetForm() {
+  ['sEUR','sUSD','sEGP','sVISA'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('resultSection').style.display='none';
+  currentCalc = null;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function renderLog() {
+  const sec = document.getElementById('logSection');
+  const container = document.getElementById('logEntries');
+  const grand = document.getElementById('grandTotal');
+
+  if (log.length === 0) { sec.style.display='none'; return; }
+  sec.style.display='block'; sec.className='card';
+
+  container.innerHTML = log.map(e => `
+    <div class="log-entry">
+      <div class="log-entry-header">
+        <div class="log-date">${formatDate(e.date)}</div>
+        <span class="log-tier ${e.pct===10?'tier-high':'tier-low'}">${e.pct}%</span>
+      </div>
+      <div class="log-grid">
+        <div class="log-cell"><div class="log-cell-label">EUR نقدي</div><div class="log-cell-val">${e.sEUR>0?fmt(e.sEUR):'—'}</div></div>
+        <div class="log-cell"><div class="log-cell-label">USD</div><div class="log-cell-val">${e.sUSD>0?fmt(e.sUSD):'—'}</div></div>
+        <div class="log-cell"><div class="log-cell-label">EGP كاش</div><div class="log-cell-val">${e.sEGP>0?fmt(e.sEGP):'—'}</div></div>
+        <div class="log-cell"><div class="log-cell-label">VISA EGP</div><div class="log-cell-val">${e.sVISA>0?fmt(e.sVISA):'—'}</div></div>
+      </div>
+      <div class="log-summary">
+        <span>إجمالي: <strong>${fmt(e.total)} EUR</strong> | سعر: ${fmt(e.egpPerEur)} EGP/EUR</span>
+        <span>${Math.round(e.commEGP).toLocaleString('ar-EG')} EGP</span>
+      </div>
+      <div class="log-actions">
+        <span style="font-size:11px;color:#aaa;">عمولة EUR: ${fmt(e.commEUR)}</span>
+        <button class="btn-danger" onclick="removeFromLog(${e.id})">حذف</button>
+      </div>
+    </div>
+  `).join('');
+
+  const totalEGP = log.reduce((s,e) => s+e.commEGP, 0);
+  grand.style.display='flex';
+  document.getElementById('grandVal').textContent = Math.round(totalEGP).toLocaleString('ar-EG')+' EGP';
+  document.getElementById('grandDays').textContent = `${log.length} ${log.length===1?'يوم':'أيام'}`;
+}
+
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const pageW = doc.internal.pageSize.getWidth();
+  let y = 15;
+
+  // header
+  doc.setFillColor(26,26,26);
+  doc.rect(0, 0, pageW, 28, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica','bold');
+  doc.text('Remon Commission Report', pageW/2, 12, {align:'center'});
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(180,180,180);
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')}  |  Days: ${log.length}`, pageW/2, 20, {align:'center'});
+  y = 36;
+
+  // summary box
+  const totalEGP = log.reduce((s,e)=>s+e.commEGP,0);
+  const totalEUR = log.reduce((s,e)=>s+e.commEUR,0);
+  doc.setFillColor(245,245,243);
+  doc.roundedRect(10, y, pageW-20, 20, 3, 3, 'F');
+  doc.setTextColor(26,26,26);
+  doc.setFontSize(10);
+  doc.setFont('helvetica','bold');
+  doc.text('Total Commission (EGP):', 14, y+8);
+  doc.setFontSize(14);
+  doc.text(`${Math.round(totalEGP).toLocaleString('en')} EGP`, 14, y+16);
+  doc.setFontSize(10);
+  doc.text(`Total EUR: ${fmt(totalEUR)} EUR`, pageW-14, y+12, {align:'right'});
+  y += 26;
+
+  // table
+  const head = [['Date','EUR','USD','EGP Cash','VISA EGP','Total EUR','Rate','%','Commission EUR','Commission EGP']];
+  const body = log.map(e => [
+    formatDate(e.date),
+    e.sEUR>0?fmt(e.sEUR):'—',
+    e.sUSD>0?fmt(e.sUSD):'—',
+    e.sEGP>0?fmt(e.sEGP):'—',
+    e.sVISA>0?fmt(e.sVISA):'—',
+    fmt(e.total),
+    fmt(e.egpPerEur),
+    e.pct+'%',
+    fmt(e.commEUR),
+    Math.round(e.commEGP).toLocaleString('en')
+  ]);
+
+  // totals row
+  body.push([
+    'TOTAL','','','','',
+    fmt(log.reduce((s,e)=>s+e.total,0)),
+    '','',
+    fmt(totalEUR),
+    Math.round(totalEGP).toLocaleString('en')
+  ]);
+
+  doc.autoTable({
+    startY: y,
+    head: head,
+    body: body,
+    theme: 'grid',
+    headStyles: { fillColor: [26,26,26], textColor: 255, fontSize: 8, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, halign: 'center' },
+    columnStyles: { 0: { halign: 'center' }, 9: { fontStyle: 'bold', textColor: [15,110,86] } },
+    didParseCell: function(data) {
+      if (data.row.index === body.length-1) {
+        data.cell.styles.fillColor = [245,245,243];
+        data.cell.styles.fontStyle = 'bold';
+      }
+      if (data.row.index < log.length) {
+        const e = log[data.row.index];
+        if (data.column.index === 7) {
+          data.cell.styles.textColor = e.pct===10 ? [15,110,86] : [133,79,11];
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+    },
+    margin: { left: 10, right: 10 }
+  });
+
+  // footer
+  const finalY = doc.lastAutoTable.finalY + 8;
+  doc.setFontSize(8);
+  doc.setTextColor(150,150,150);
+  doc.text('Commission: 8% if total < 300 EUR/day | 10% if total >= 300 EUR/day', pageW/2, finalY, {align:'center'});
+
+  doc.save(`remon-commission-${new Date().toISOString().split('T')[0]}.pdf`);
+}
+
+// init
+renderLog();
+</script>
+</body>
+</html>
